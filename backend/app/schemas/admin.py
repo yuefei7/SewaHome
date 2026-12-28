@@ -31,6 +31,7 @@ class PersonOut(UserOut):
     bookings: int
     finished_jobs: int
     finished_value_paisa: int = Field(description="Price of their finished jobs")
+    missed_jobs: int = Field(description="Bookings where the customer said the worker did not come")
     provider_id: uuid.UUID | None
     district: District | None
     verification_status: VerificationStatus | None

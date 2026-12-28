@@ -84,8 +84,11 @@ function nextStep(booking: BookingDetail, isCustomer: boolean): string {
         ? `${worker} said yes. Choose how to pay to make the booking final.`
         : `Waiting for ${customer} to choose how to pay. The booking is final after that.`
     case 'confirmed':
+      if (booking.actions.includes('missed')) {
+        return `${worker} has not started this job yet. If they are late, call or message them first. If they never came, tell us below.`
+      }
       return isCustomer
-        ? `${worker} will come at the time below. ${paid ? 'You have already paid.' : 'Pay in cash when the work is done.'}`
+        ? `${worker} will come at the time below. ${paid ? 'You have already paid.' : 'Pay in cash when the work is done.'} If they don’t come, you can tell us here 30 minutes after the start.`
         : `You can start the job from 30 minutes before its time. ${paid ? `${customer} has already paid.` : 'The customer pays you in cash.'}`
     case 'in_progress':
       return isCustomer ? `${worker} is working.` : 'Mark the job as finished when you are done.'
@@ -102,6 +105,10 @@ function nextStep(booking: BookingDetail, isCustomer: boolean): string {
         : 'You declined this request.'
     case 'cancelled':
       return 'This booking will not take place.'
+    case 'missed':
+      return isCustomer
+        ? `You said that ${worker} did not come. ${booking.payment?.status === 'refunded' ? 'Your payment is marked as given back.' : 'You owe nothing.'} You can book someone else.`
+        : `${customer} said that you did not come. If that is wrong, report a problem below.`
   }
 }
 
@@ -113,6 +120,7 @@ const BUTTONS: Record<BookingAction, string> = {
   'cash-received': 'I received the cash',
   confirm: 'Confirm the work is done',
   cancel: 'Cancel booking',
+  missed: 'Worker didn’t come',
 }
 
 const PEOPLE = { customer: 'customer', provider: 'worker', admin: 'administrator' }
@@ -261,6 +269,7 @@ function Actions({
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
+  const [confirmingMissed, setConfirmingMissed] = useState(false)
   // Declining and cancelling ask for a reason first.
   const [stopping, setStopping] = useState<'reject' | 'cancel'>()
 
@@ -276,6 +285,39 @@ function Actions({
     } finally {
       setBusy(false)
     }
+  }
+
+  if (confirmingMissed && booking.actions.includes('missed')) {
+    return (
+      <div className="mt-6 space-y-4">
+        <p>
+          Did {booking.provider_name} not come at all? This closes the booking and cannot be undone.
+          They are told, and Sewa Home counts it as a missed job.
+        </p>
+        {error && <ErrorMessage>{error}</ErrorMessage>}
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            autoFocus
+            disabled={busy}
+            onClick={() => void act('missed')}
+            className="rounded-lg bg-red-700 px-5 py-2.5 font-semibold text-white hover:bg-red-800 disabled:opacity-70"
+          >
+            Yes, they didn’t come
+          </button>
+          <button
+            type="button"
+            className={secondaryButton}
+            onClick={() => {
+              setConfirmingMissed(false)
+              setError(undefined)
+            }}
+          >
+            Go back
+          </button>
+        </div>
+      </div>
+    )
   }
 
   if (stopping && booking.actions.includes(stopping)) {
@@ -332,7 +374,7 @@ function Actions({
       {booking.actions.length > 0 && (
         <div className="mt-6 flex flex-wrap gap-3">
           {booking.actions.map((action) =>
-            action === 'reject' || action === 'cancel' ? (
+            action === 'reject' || action === 'cancel' || action === 'missed' ? (
               <button
                 key={action}
                 type="button"
@@ -340,7 +382,8 @@ function Actions({
                 className={secondaryButton}
                 onClick={() => {
                   setError(undefined)
-                  setStopping(action)
+                  if (action === 'missed') setConfirmingMissed(true)
+                  else setStopping(action)
                 }}
               >
                 {BUTTONS[action]}

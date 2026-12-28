@@ -14,6 +14,7 @@ export type BookingStatus =
   | 'in_progress'
   | 'completed'
   | 'cancelled'
+  | 'missed'
 
 export type BookingAction =
   | 'accept'
@@ -23,6 +24,7 @@ export type BookingAction =
   | 'cash-received'
   | 'confirm'
   | 'cancel'
+  | 'missed'
 
 /** Fields that are null are hidden from this person at this point. */
 export interface Booking {

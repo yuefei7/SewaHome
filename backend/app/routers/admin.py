@@ -144,6 +144,7 @@ def _person_out(user: User, totals: Totals) -> PersonOut:
         bookings=totals.bookings,
         finished_jobs=totals.finished_jobs,
         finished_value_paisa=totals.finished_value_paisa,
+        missed_jobs=totals.missed_jobs,
         provider_id=worker and worker.id,
         district=worker and worker.district,
         verification_status=worker and worker.verification_status,

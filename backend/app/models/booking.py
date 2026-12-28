@@ -42,6 +42,7 @@ class BookingStatus(StrEnum):
     IN_PROGRESS = "in_progress"
     COMPLETED = "completed"
     CANCELLED = "cancelled"
+    MISSED = "missed"  # the customer says that the worker did not come
 
 
 # While a booking has one of these, nobody else can book the provider at that time.
@@ -121,7 +122,7 @@ class Booking(Base):
 
     @hybrid_property
     def is_open(self) -> bool:
-        """Until the customer confirms the work, or the booking is declined or cancelled."""
+        """Until the customer confirms the work, or the booking ends without any."""
         return self.status in ACTIVE_STATUSES or (
             self.status == BookingStatus.COMPLETED and self.customer_confirmed_at is None
         )

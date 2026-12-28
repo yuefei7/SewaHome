@@ -1,7 +1,7 @@
 """customer photos
 
 Revision ID: c4a7e2d95b18
-Revises: e7f98e925633
+Revises: b3c51d7e2f90
 Create Date: 2026-12-28 14:40:00
 
 """
@@ -14,7 +14,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "c4a7e2d95b18"
-down_revision: str | Sequence[str] | None = "e7f98e925633"
+down_revision: str | Sequence[str] | None = "b3c51d7e2f90"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

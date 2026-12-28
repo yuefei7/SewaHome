@@ -26,6 +26,7 @@ class Totals:
     bookings: int = 0
     finished_jobs: int = 0
     finished_value_paisa: int = 0
+    missed_jobs: int = 0
 
 
 def totals(db: Session, users: Sequence[User]) -> dict[uuid.UUID, Totals]:
@@ -42,6 +43,7 @@ def totals(db: Session, users: Sequence[User]) -> dict[uuid.UUID, Totals]:
                 func.count(),
                 func.count().filter(finished),
                 func.coalesce(func.sum(Booking.price_paisa).filter(finished), 0),
+                func.count().filter(Booking.status == BookingStatus.MISSED),
             )
             .join(Booking, column == profile.id)
             .where(profile.user_id.in_([user.id for user in users]))
