@@ -10,6 +10,7 @@ class CustomerOut(BaseModel):
     full_name: str
     email: str
     phone: str
+    photo_url: str | None
 
 
 class CustomerUpdate(BaseModel):

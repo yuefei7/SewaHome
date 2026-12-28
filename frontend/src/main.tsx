@@ -45,7 +45,7 @@ import { WorkerPage } from './pages/public/WorkerPage'
 import { WorkersPage } from './pages/public/WorkersPage'
 
 const CUSTOMER_SECTIONS = [
-  { to: '/customer', label: 'Profile' },
+  { to: '/customer', label: 'My profile' },
   { to: '/customer/services', label: 'Services' },
   { to: '/customer/bookings', label: 'Bookings' },
   { to: '/customer/messages', label: 'Messages' },

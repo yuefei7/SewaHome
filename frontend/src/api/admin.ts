@@ -3,7 +3,7 @@ import type { BookingStatus } from './bookings'
 import { api } from './client'
 import type { Complaint, ComplaintStatus } from './complaints'
 import type { Payment, PaymentMethod, PaymentStatus } from './payments'
-import type { VerificationStatus } from './profiles'
+import type { LoginChange, VerificationStatus } from './profiles'
 import type { Review } from './reviews'
 import type { Category } from './services'
 import type { ReviewStatus, Verification } from './verification'
@@ -25,9 +25,8 @@ export async function uploadAdminPhoto(file: File) {
   return (await api.post<AdminProfile>('/admin/me/photo', form)).data
 }
 /** Changing either one signs the administrator out everywhere else. */
-export const updateAdminLogin = async (
-  changes: { current_password: string } & ({ email: string } | { new_password: string }),
-) => (await api.post<AdminProfile>('/admin/me/login', changes)).data
+export const updateAdminLogin = async (changes: LoginChange) =>
+  (await api.post<AdminProfile>('/admin/me/login', changes)).data
 
 /** Someone with an account. What only workers have is null for everyone else. */
 export interface Person extends User {

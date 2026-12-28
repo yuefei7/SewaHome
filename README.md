@@ -31,6 +31,8 @@ domestic workers. FastAPI and PostgreSQL on the backend, React on the frontend.
 - They can see the commission by month, service and worker, and make a report of any month to
   print, save as PDF or open in Excel.
 - They can search and hide reviews, and change their own name, photo, phone, email and password.
+- Customers can add a photo, save addresses for booking, and change their email and password. The
+  worker they book sees the photo in the chat.
 - Customers and workers who forget their password can get a link by email to choose a new one.
 - Administrators can suspend customers and workers, answer complaints, see every booking, and read
   statistics and a log of what administrators did.
@@ -341,8 +343,9 @@ in Nepal but not on a host abroad. The pretend payment works everywhere.
 - ID documents can be opened only by administrators, and each view is recorded in
   `admin_activity_logs`. When a worker sends a new document after a rejection, the old one is
   deleted.
-- Profile photos are public. They are saved again as small JPEGs, which removes hidden data such
-  as the place where the photo was taken.
+- Profile photos need no login to open, but their addresses cannot be guessed. A customer's photo
+  is shown only to workers they book and to administrators. Photos are saved again as small JPEGs,
+  which removes hidden data such as the place where the photo was taken.
 - A worker's name cannot change once their ID has been sent in, unless the ID is rejected.
 
 **Use only made-up IDs on the demo site.**

@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { addAddress, type Address, listAddresses } from '../../api/addresses'
-import { DISTRICTS, type District } from '../../api/auth'
 import { getSlots, MAX_DAYS_AHEAD, type Slot } from '../../api/availability'
 import { createBooking } from '../../api/bookings'
 import { FieldProblem, nullIfMissing } from '../../api/errors'
 import { getWorker, type Worker } from '../../api/workers'
+import { AddressFields, toAddress } from '../../components/AddressFields'
 import {
   ErrorMessage,
   LoadError,
@@ -84,13 +84,7 @@ function BookingForm({ worker, savedAddresses }: { worker: Worker; savedAddresse
     if (!slot) throw new FieldProblem('start', 'Choose a start time')
     let address_id = addressId
     if (address_id === NEW_ADDRESS) {
-      const address = await addAddress({
-        district: values.district as District,
-        municipality: values.municipality!,
-        ward_no: Number(values.ward_no),
-        tole: values.tole!,
-        landmark: values.landmark!,
-      })
+      const address = await addAddress(toAddress(values))
       // Selected now, so trying again after a problem does not save it twice.
       setAddresses((current) => [address, ...current])
       setAddressId(address.id)
@@ -250,63 +244,6 @@ function BookingForm({ worker, savedAddresses }: { worker: Worker; savedAddresse
           </p>
         </section>
       </form>
-    </div>
-  )
-}
-
-function AddressFields({
-  errors,
-  defaultDistrict,
-}: {
-  errors: Record<string, string>
-  defaultDistrict: District
-}) {
-  return (
-    <div className="grid gap-5 sm:grid-cols-2">
-      <SelectField
-        label="District"
-        name="district"
-        defaultValue={defaultDistrict}
-        error={errors.district}
-      >
-        {DISTRICTS.map((district) => (
-          <option key={district}>{district}</option>
-        ))}
-      </SelectField>
-      <TextField
-        label="Municipality"
-        name="municipality"
-        required
-        minLength={2}
-        maxLength={60}
-        error={errors.municipality}
-      />
-      <TextField
-        label="Ward number"
-        name="ward_no"
-        type="number"
-        required
-        min={1}
-        max={32}
-        error={errors.ward_no}
-      />
-      <TextField
-        label="Tole or street"
-        name="tole"
-        required
-        minLength={2}
-        maxLength={100}
-        error={errors.tole}
-      />
-      <div className="sm:col-span-2">
-        <TextField
-          label="Landmark (optional)"
-          name="landmark"
-          maxLength={200}
-          hint="Something nearby that is easy to find"
-          error={errors.landmark}
-        />
-      </div>
     </div>
   )
 }

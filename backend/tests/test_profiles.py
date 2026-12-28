@@ -7,6 +7,7 @@ def test_customer_updates_profile(client, customer_headers):
         "full_name": "Asha Lama",
         "email": "asha@example.com",
         "phone": "+9779841234567",
+        "photo_url": None,
     }
     assert client.get("/customers/me", headers=customer_headers).json() == response.json()
 
