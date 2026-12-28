@@ -31,6 +31,8 @@ export function noticeText(notice: Notice): string {
       return by
         ? `${other_name} cancelled the ${service} booking for ${when}.`
         : `The ${service} booking with ${other_name} for ${when} was cancelled automatically.`
+    case 'booking_missed':
+      return `${other_name} said that you did not come for the ${service} job on ${when}. If that is wrong, report a problem on the booking.`
     case 'work_confirmed':
       return `${other_name} confirmed that the ${service} job was done.`
     case 'payment_received':

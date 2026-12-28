@@ -8,6 +8,7 @@ export const STATUS_LABELS: Record<BookingStatus, string> = {
   in_progress: 'In progress',
   completed: 'Finished',
   cancelled: 'Cancelled',
+  missed: 'Worker didn’t come',
 }
 
 const COLORS: Record<BookingStatus, string> = {
@@ -18,6 +19,7 @@ const COLORS: Record<BookingStatus, string> = {
   in_progress: 'bg-green-100 text-green-900',
   completed: 'bg-neutral-200 text-neutral-800',
   cancelled: 'bg-neutral-200 text-neutral-800',
+  missed: 'bg-red-100 text-red-900',
 }
 
 export function StatusBadge({ status }: { status: BookingStatus }) {

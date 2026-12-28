@@ -35,6 +35,8 @@ export interface Person extends User {
   bookings: number
   finished_jobs: number
   finished_value_paisa: number
+  /** Bookings where the customer said that the worker did not come. */
+  missed_jobs: number
   provider_id: string | null
   district: District | null
   verification_status: VerificationStatus | null

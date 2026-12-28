@@ -50,7 +50,11 @@ export function PersonPage() {
       <Header person={person} onSaved={replace} onChanged={refresh} />
 
       <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
-        <Figure label="Bookings" value={String(person.bookings)} note={`${person.finished_jobs} finished`} />
+        <Figure
+          label="Bookings"
+          value={String(person.bookings)}
+          note={`${person.finished_jobs} finished, ${person.missed_jobs} missed${worker ? '' : ' by the worker'}`}
+        />
         <Figure
           label={worker ? 'Earned from finished jobs' : 'Spent on finished jobs'}
           value={formatRupees(person.finished_value_paisa)}

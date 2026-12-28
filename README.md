@@ -227,6 +227,10 @@ alembic upgrade head
 - A request that is not answered within 24 hours, or before its start time, is cancelled
   automatically. So is an accepted booking that the customer has not confirmed by its start time.
   This happens the next time anyone opens or makes a booking, so it needs no background job.
+- If the worker has not started a confirmed booking 30 minutes after its start, the customer can say
+  that the worker did not come. The status becomes `missed`, a waiting payment is cancelled, a paid
+  online payment is marked as `refunded`, and the worker is told. Administrators see how many jobs
+  each worker missed. A worker who disagrees can report a problem. It cannot be undone.
 - Every change of status adds a row to `booking_status_history`.
 - Double booking is stopped twice: the API offers and accepts only free hours, and PostgreSQL has an
   exclusion constraint (`ex_bookings_no_overlap`) that refuses overlapping active bookings. The

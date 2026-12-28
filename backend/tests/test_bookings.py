@@ -48,8 +48,9 @@ ALLOWED = {
     "in_progress": {"customer": set(), "provider": {"complete"}},
     "completed": {"customer": {"confirm"}, "provider": set()},
     "cancelled": {"customer": set(), "provider": set()},
+    "missed": {"customer": set(), "provider": set()},
 }
-ACTIONS = ["accept", "reject", "start", "complete", "cash-received", "confirm", "cancel"]
+ACTIONS = ["accept", "reject", "start", "complete", "cash-received", "confirm", "cancel", "missed"]
 
 
 @pytest.mark.parametrize("by", ["customer", "provider"])
@@ -235,6 +236,47 @@ def test_a_job_cannot_start_early(act, booking, db):
     db.execute(update(Booking).values(status=BookingStatus.CONFIRMED))
     start_in(db, booking, timedelta(minutes=31))
     assert act(booking, "start", "provider").status_code == 409
+
+
+@pytest.mark.parametrize("method", ["cash", "test"])
+def test_the_worker_did_not_come(
+    client, act, pay, booking, worker, customer_headers, admin_headers, db, method
+):
+    act(booking, "accept", "provider")
+    payment = pay(booking, method).json()
+    if method == "test":
+        url = f"/payments/test/{payment['id']}/finish"
+        client.post(url, headers=customer_headers, json={"succeed": True})
+    start_in(db, booking, timedelta(minutes=-29))
+    assert act(booking, "missed", "customer").status_code == 409
+    start_in(db, booking, timedelta(minutes=-31))
+    assert act(booking, "missed", "provider").status_code == 409
+
+    missed = act(booking, "missed", "customer").json()
+    assert (missed["status"], missed["actions"]) == ("missed", [])
+    assert (missed["history"][-1]["status"], missed["history"][-1]["by"]) == ("missed", "customer")
+    if method == "test":
+        assert missed["payment"]["status"] == "refunded"
+    else:
+        assert missed["payment"] is None
+    assert act(booking, "start", "provider").status_code == 409
+    assert act(booking, "missed", "customer").status_code == 409
+
+    told = client.get("/notifications", headers=worker["headers"]).json()["items"][0]
+    assert told["type"] == "booking_missed"
+    seen = client.get(f"/bookings/{booking['id']}", headers=worker["headers"]).json()
+    assert seen["can_complain"] is True
+    assert seen["commission_paisa"] is None
+    people = client.get("/admin/users?role=provider", headers=admin_headers).json()["items"]
+    assert (people[0]["missed_jobs"], people[0]["finished_jobs"]) == (1, 0)
+
+
+def test_a_started_job_was_not_missed(act, pay, booking, db):
+    act(booking, "accept", "provider")
+    pay(booking)
+    start_in(db, booking, timedelta(minutes=-60))
+    act(booking, "start", "provider")
+    assert act(booking, "missed", "customer").status_code == 409
 
 
 @pytest.mark.parametrize("status", ["pending", "accepted"])

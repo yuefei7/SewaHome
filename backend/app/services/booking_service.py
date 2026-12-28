@@ -37,6 +37,7 @@ from app.websocket.events import EventType, push
 ANSWER_WITHIN = timedelta(hours=24)
 CUSTOMER_CANCELS_BEFORE = timedelta(hours=2)
 START_EARLY = timedelta(minutes=30)
+MISSED_AFTER = timedelta(minutes=30)
 
 _SLOT_TAKEN = "That time is no longer free. Please choose another"
 
@@ -49,6 +50,7 @@ class BookingAction(StrEnum):
     CASH_RECEIVED = "cash-received"
     CONFIRM = "confirm"  # the customer agrees that the work was done
     CANCEL = "cancel"
+    MISSED = "missed"  # the customer says that the worker did not come
 
 
 @dataclass(frozen=True)
@@ -75,6 +77,7 @@ _RULES = {
         },
         _S.CANCELLED,
     ),
+    BookingAction.MISSED: _Rule({Role.CUSTOMER: (_S.CONFIRMED,)}, _S.MISSED),
 }
 
 
@@ -126,6 +129,8 @@ def _problem(booking: Booking, role: Role, action: BookingAction) -> str | None:
         and now > booking.slot.lower - CUSTOMER_CANCELS_BEFORE
     ):
         return "Bookings can be cancelled up to 2 hours before they start"
+    if action == BookingAction.MISSED and now < booking.slot.lower + MISSED_AFTER:
+        return "Give the worker 30 minutes after the start time first"
     return None
 
 
@@ -140,6 +145,7 @@ _NOTIFICATIONS = {
     _S.IN_PROGRESS: NotificationType.BOOKING_STARTED,
     _S.COMPLETED: NotificationType.BOOKING_COMPLETED,
     _S.CANCELLED: NotificationType.BOOKING_CANCELLED,
+    _S.MISSED: NotificationType.BOOKING_MISSED,
 }
 
 
@@ -199,7 +205,7 @@ def set_status(
         )
     )
     booking.status = to
-    if to == BookingStatus.CANCELLED:
+    if to in (BookingStatus.CANCELLED, BookingStatus.MISSED):
         close_payments(booking)
     _notify(db, booking, _NOTIFICATIONS[to], user)
     _push_change(db, booking)

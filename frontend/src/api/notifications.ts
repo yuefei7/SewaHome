@@ -9,6 +9,7 @@ type BookingNotificationType =
   | 'booking_started'
   | 'booking_completed'
   | 'booking_cancelled'
+  | 'booking_missed'
   | 'work_confirmed'
   | 'payment_received'
   | 'review_received'
