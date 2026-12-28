@@ -1,11 +1,16 @@
 import { useState } from 'react'
-import { type Address, listAddresses, removeAddress } from '../../api/addresses'
+import { addAddress, type Address, listAddresses, removeAddress } from '../../api/addresses'
 import {
   type CustomerProfile,
   getCustomerProfile,
+  updateCustomerLogin,
   updateCustomerProfile,
+  uploadCustomerPhoto,
 } from '../../api/profiles'
 import { useAuth } from '../../auth/AuthContext'
+import { AddressFields, toAddress } from '../../components/AddressFields'
+import { EmailForm, PasswordForm } from '../../components/LoginForms'
+import { PhotoForm } from '../../components/PhotoForm'
 import {
   ErrorMessage,
   LoadError,
@@ -28,9 +33,17 @@ export function CustomerDashboard() {
   const [profile, addresses] = state.data
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-12">
-      <h1 className="text-3xl font-bold tracking-tight">Your profile</h1>
+      <h1 className="text-3xl font-bold tracking-tight">My profile</h1>
+      <PhotoForm
+        name={profile.full_name}
+        initial={profile.photo_url}
+        upload={uploadCustomerPhoto}
+        hint="Workers you book and administrators see this."
+      />
       <ProfileForm profile={profile} />
       <SavedAddresses initial={addresses} />
+      <EmailForm email={profile.email} change={updateCustomerLogin} />
+      <PasswordForm change={updateCustomerLogin} />
     </div>
   )
 }
@@ -62,7 +75,6 @@ function ProfileForm({ profile }: { profile: CustomerProfile }) {
         defaultValue={profile.full_name}
         error={errors.fields.full_name}
       />
-      <TextField label="Email" type="email" disabled defaultValue={profile.email} />
       <TextField
         label="Mobile number"
         name="phone"
@@ -81,6 +93,7 @@ function ProfileForm({ profile }: { profile: CustomerProfile }) {
 function SavedAddresses({ initial }: { initial: Address[] }) {
   const [addresses, setAddresses] = useState(initial)
   const [failed, setFailed] = useState(false)
+  const [adding, setAdding] = useState(false)
 
   async function remove(id: string) {
     setFailed(false)
@@ -102,7 +115,7 @@ function SavedAddresses({ initial }: { initial: Address[] }) {
       )}
       {addresses.length === 0 ? (
         <p className="mt-2 text-neutral-600">
-          The address you give when booking a worker is saved here.
+          Save your address here to book faster. An address you give when booking is saved too.
         </p>
       ) : (
         <ul className="mt-3 divide-y divide-neutral-200 border-y border-neutral-200">
@@ -121,6 +134,45 @@ function SavedAddresses({ initial }: { initial: Address[] }) {
           ))}
         </ul>
       )}
+      {adding ? (
+        <NewAddressForm
+          onSaved={(address) => {
+            setAddresses((current) => [address, ...current])
+            setAdding(false)
+          }}
+          onCancel={() => setAdding(false)}
+        />
+      ) : (
+        <button
+          type="button"
+          className={`mt-4 ${secondaryButton}`}
+          onClick={() => setAdding(true)}
+        >
+          Add an address
+        </button>
+      )}
     </section>
+  )
+}
+
+function NewAddressForm({
+  onSaved,
+  onCancel,
+}: {
+  onSaved: (address: Address) => void
+  onCancel: () => void
+}) {
+  const { errors, busy, onSubmit } = useForm(async (values) => {
+    onSaved(await addAddress(toAddress(values)))
+  })
+  return (
+    <form onSubmit={onSubmit} className="mt-5 space-y-5">
+      {errors.form && <ErrorMessage>{errors.form}</ErrorMessage>}
+      <AddressFields errors={errors.fields} />
+      <SubmitButton busy={busy}>Save address</SubmitButton>
+      <button type="button" className={secondaryButton} onClick={onCancel}>
+        Cancel
+      </button>
+    </form>
   )
 }

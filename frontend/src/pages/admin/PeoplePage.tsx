@@ -133,9 +133,7 @@ function Row({ person }: { person: Person }) {
     <tr>
       <td className="py-3 pr-6">
         <span className="flex items-center gap-3">
-          {person.role === 'provider' && (
-            <Avatar name={name} photoUrl={person.photo_url} size="tiny" />
-          )}
+          <Avatar name={name} photoUrl={person.photo_url} size="tiny" />
           <span>
             <Link
               to={`/admin/people/${person.id}`}

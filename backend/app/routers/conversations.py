@@ -6,7 +6,7 @@ from fastapi import APIRouter, Query, Request, status
 from app.core.rate_limit import MESSAGE_LIMIT, by_session, limiter
 from app.dependencies.auth import CustomerOrProvider
 from app.dependencies.database import DbSession
-from app.models import Conversation, ProviderProfile, User
+from app.models import Conversation, User
 from app.schemas.chat import (
     ConversationOut,
     ConversationPage,
@@ -31,7 +31,7 @@ def _to_out(conversation: Conversation, user: User) -> ConversationOut:
         category_name=booking.category.name,
         start=booking.slot.lower,
         other_name=other.full_name,
-        other_photo_url=other.photo_url if isinstance(other, ProviderProfile) else None,
+        other_photo_url=other.photo_url,
         can_send=booking.is_open,
         other_online=booking.is_open and manager.is_online(other.user_id),
         other_last_seen_at=other.user.last_seen_at if booking.is_open else None,

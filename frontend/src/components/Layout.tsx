@@ -97,7 +97,7 @@ function AccountLinks() {
       )}
       {user.role !== 'admin' && <LiveLinks key={user.id} user={user} />}
       <Link to={HOME_BY_ROLE[user.role]} className={linkStyle}>
-        My account
+        {user.role === 'customer' ? 'My profile' : 'My account'}
       </Link>
       <button
         type="button"

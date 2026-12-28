@@ -5,10 +5,9 @@ import uuid
 from fastapi import UploadFile
 from sqlalchemy.orm import Session
 
-from app.core.errors import InvalidFieldError
-from app.core.security import hash_password, verify_password
 from app.models import AdminProfile, User
-from app.services import admin_log_service, auth_service, picture_service, user_service
+from app.schemas.user import LoginUpdate
+from app.services import admin_log_service, login_service, picture_service, user_service
 from app.utils.files import read_photo
 
 _TABLE = User.__tablename__
@@ -38,27 +37,13 @@ def set_photo(db: Session, admin: User, upload: UploadFile) -> None:
 
 
 def change_login(
-    db: Session,
-    admin: User,
-    session_id: uuid.UUID,
-    current_password: str,
-    email: str | None,
-    new_password: str | None,
+    db: Session, admin: User, session_id: uuid.UUID, data: LoginUpdate
 ) -> list[uuid.UUID]:
-    """Change the email or password. Every other session ends, in case someone else was
-    signed in. Returns the ids of those sessions."""
-    matches, _ = verify_password(current_password, admin.password_hash)
-    if not matches:
-        raise InvalidFieldError("current_password", "This is not your current password")
-    if email is None and new_password is None:
-        raise InvalidFieldError("new_password", "Enter a new email or a new password")
-    if email is not None:
-        admin.email = email
-        user_service.flush_unique(db)
+    """Change the email or password. Returns the ids of the other sessions, which end."""
+    ended = login_service.change(db, admin, session_id, data)
+    if data.email is not None:
         admin_log_service.record(db, admin, "admin.email", _TABLE, admin.id)
-    if new_password is not None:
-        admin.password_hash = hash_password(new_password)
+    if data.new_password is not None:
         admin_log_service.record(db, admin, "admin.password", _TABLE, admin.id)
-    ended = auth_service.end_all_sessions(db, admin, keep=session_id)
     db.commit()
     return ended

@@ -7,6 +7,7 @@ from sqlalchemy import CheckConstraint, ForeignKey, SmallInteger, String, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, checked_enum
+from app.models.file import photo_url
 from app.models.provider import District
 
 if TYPE_CHECKING:
@@ -20,8 +21,15 @@ class CustomerProfile(Base):
         ForeignKey("users.id", ondelete="CASCADE"), unique=True
     )
     full_name: Mapped[str] = mapped_column(String(100))
+    photo_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("stored_files.id", ondelete="SET NULL"), unique=True
+    )
 
     user: Mapped[User] = relationship(back_populates="customer_profile")
+
+    @property
+    def photo_url(self) -> str | None:
+        return photo_url(self.photo_id)
 
 
 class Address(Base):

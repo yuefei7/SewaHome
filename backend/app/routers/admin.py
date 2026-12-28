@@ -26,7 +26,6 @@ from app.models import (
 from app.schemas.admin import (
     ActivityOut,
     ActivityPage,
-    AdminLoginUpdate,
     AdminProfileOut,
     AdminProfileUpdate,
     AnalyticsOut,
@@ -49,7 +48,7 @@ from app.schemas.payment import AdminPaymentOut, AdminPaymentPage, PaymentOut
 from app.schemas.revenue import MonthlyReport, RevenueOut
 from app.schemas.review import AdminReviewOut, AdminReviewPage, ReviewOut, ReviewVisibility
 from app.schemas.service import AdminCategoryOut, CategoryCreate, CategoryOut, CategoryUpdate
-from app.schemas.user import UserOut
+from app.schemas.user import LoginUpdate, UserOut
 from app.schemas.verification import (
     AdminVerificationOut,
     AdminVerificationPage,
@@ -126,13 +125,11 @@ def upload_my_photo(
 @router.post("/me/login")
 @limiter.limit(LOGIN_LIMIT)
 def change_my_login(
-    request: Request, data: AdminLoginUpdate, session: CurrentSession, db: DbSession
+    request: Request, data: LoginUpdate, session: CurrentSession, db: DbSession
 ) -> AdminProfileOut:
     """Change the email or password for logging in. This signs you out everywhere else."""
     admin = session.user
-    ended = admin_profile_service.change_login(
-        db, admin, session.id, data.current_password, data.email, data.new_password
-    )
+    ended = admin_profile_service.change_login(db, admin, session.id, data)
     for session_id in ended:
         manager.close_session(session_id)
     return _profile_out(admin)
@@ -140,7 +137,7 @@ def change_my_login(
 
 def _person_out(user: User, totals: Totals) -> PersonOut:
     worker = user.provider_profile
-    photo_of = worker or user.admin_profile
+    photo_of = worker or user.customer_profile or user.admin_profile
     return PersonOut(
         **UserOut.model_validate(user).model_dump(),
         photo_url=photo_of.photo_url if photo_of else None,

@@ -27,6 +27,12 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class LoginUpdate(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    email: Email | None = None
+    new_password: NewPassword | None = None
+
+
 class ForgotPassword(BaseModel):
     email: Email
 

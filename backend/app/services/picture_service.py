@@ -1,5 +1,5 @@
-"""Pictures that everyone may see: photos of workers and administrators, and the images of
-service categories. ID documents are stored in the same table and must never be served here."""
+"""Pictures that everyone may see: profile photos and the images of service
+categories. ID documents are stored in the same table and must never be served here."""
 
 import uuid
 
@@ -7,7 +7,14 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import NotFoundError
-from app.models import AdminProfile, ProviderProfile, ServiceCategory, StoredFile, User
+from app.models import (
+    AdminProfile,
+    CustomerProfile,
+    ProviderProfile,
+    ServiceCategory,
+    StoredFile,
+    User,
+)
 
 
 def store(db: Session, old_id: uuid.UUID | None, picture: tuple[bytes, str]) -> uuid.UUID:
@@ -37,6 +44,10 @@ def get(db: Session, file_id: uuid.UUID) -> StoredFile:
                 select(ProviderProfile.id)
                 .join(ProviderProfile.user)
                 .where(ProviderProfile.photo_id == StoredFile.id, User.is_active)
+                .exists(),
+                select(CustomerProfile.id)
+                .join(CustomerProfile.user)
+                .where(CustomerProfile.photo_id == StoredFile.id, User.is_active)
                 .exists(),
                 select(AdminProfile.id).where(AdminProfile.photo_id == StoredFile.id).exists(),
                 select(ServiceCategory.id)

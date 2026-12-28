@@ -29,6 +29,8 @@ ACCESS = {
     "GET /auth/me": SIGNED_IN,
     "GET /customers/me": CUSTOMER,
     "PATCH /customers/me": CUSTOMER,
+    "POST /customers/me/photo": CUSTOMER,
+    "POST /customers/me/login": CUSTOMER,
     "GET /customers/me/addresses": CUSTOMER,
     "POST /customers/me/addresses": CUSTOMER,
     "DELETE /customers/me/addresses/{address_id}": CUSTOMER,

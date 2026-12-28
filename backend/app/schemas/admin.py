@@ -5,7 +5,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from app.models import BookingStatus, District, VerificationStatus
-from app.schemas.fields import Email, FullName, NewPassword, OptionalReason, Phone
+from app.schemas.fields import FullName, OptionalReason, Phone
 from app.schemas.user import UserOut
 
 
@@ -21,12 +21,6 @@ class AdminProfileUpdate(BaseModel):
 
     full_name: FullName = Field(default=None)
     phone: Phone = Field(default=None)
-
-
-class AdminLoginUpdate(BaseModel):
-    current_password: str = Field(min_length=1, max_length=128)
-    email: Email | None = None
-    new_password: NewPassword | None = None
 
 
 class PersonOut(UserOut):
