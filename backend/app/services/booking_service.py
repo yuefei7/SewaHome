@@ -400,13 +400,23 @@ def get(db: Session, user: User, booking_id: uuid.UUID) -> Booking:
 
 
 def list_all(
-    db: Session, status: BookingStatus | None, text: str | None, limit: int, offset: int
+    db: Session,
+    status: BookingStatus | None,
+    text: str | None,
+    user_id: uuid.UUID | None,
+    limit: int,
+    offset: int,
 ) -> tuple[list[Booking], int]:
-    """Everyone's bookings for the admin, latest request first."""
+    """Everyone's bookings for the admin, latest request first. With a user, only those
+    where this person is the customer or the worker."""
     cancel_overdue(db)
     query = select(Booking)
     if status is not None:
         query = query.where(Booking.status == status)
+    if user_id is not None:
+        query = query.where(
+            or_(Booking.customer.has(user_id=user_id), Booking.provider.has(user_id=user_id))
+        )
     if text:
         query = query.where(
             or_(

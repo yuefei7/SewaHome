@@ -6,6 +6,7 @@ export interface Category {
   slug: string
   description: string
   is_care_service: boolean
+  image_url: string | null
 }
 
 export interface ProviderService {

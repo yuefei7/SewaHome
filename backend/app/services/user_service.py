@@ -4,7 +4,15 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import FieldConflictError
 from app.core.security import hash_password
-from app.models import CustomerProfile, ProviderProfile, Role, User, VerificationStatus
+from app.models import (
+    AdminProfile,
+    CustomerProfile,
+    ProviderProfile,
+    ProviderService,
+    Role,
+    User,
+    VerificationStatus,
+)
 from app.schemas.user import CustomerRegister, ProviderRegister
 from app.services.provider_service import add_jobs, lock_profile
 
@@ -14,7 +22,7 @@ _UNIQUE_FIELDS = {
 }
 
 
-def _flush_unique(db: Session) -> None:
+def flush_unique(db: Session) -> None:
     """Send pending changes to the database, reporting a taken email or phone.
 
     The unique constraints decide, so two simultaneous sign-ups cannot both succeed.
@@ -37,7 +45,7 @@ def create_customer(db: Session, data: CustomerRegister) -> User:
     user = _new_user(data.email, data.phone, data.password, Role.CUSTOMER)
     user.customer_profile = CustomerProfile(full_name=data.full_name)
     db.add(user)
-    _flush_unique(db)
+    flush_unique(db)
     return user
 
 
@@ -49,7 +57,7 @@ def create_provider(db: Session, data: ProviderRegister) -> User:
         years_experience=data.years_experience,
     )
     db.add(user)
-    _flush_unique(db)
+    flush_unique(db)
     # Not committed yet, so a refused job means that no account is created either.
     add_jobs(db, user.provider_profile, data.category_ids)
     return user
@@ -58,17 +66,20 @@ def create_provider(db: Session, data: ProviderRegister) -> User:
 def create_admin(db: Session, email: str, phone: str, password: str) -> User:
     user = _new_user(email, phone, password, Role.ADMIN)
     db.add(user)
-    _flush_unique(db)
+    flush_unique(db)
     return user
 
 
 def update_profile(
-    db: Session, user: User, profile: CustomerProfile | ProviderProfile, changes: dict
+    db: Session,
+    user: User,
+    profile: CustomerProfile | ProviderProfile | AdminProfile,
+    changes: dict,
 ) -> None:
     """Apply changes to the profile. The phone number lives on the user row."""
     for field, value in changes.items():
         setattr(user if field == "phone" else profile, field, value)
-    _flush_unique(db)
+    flush_unique(db)
     db.commit()
 
 
@@ -113,11 +124,18 @@ def list_users(
                 User.provider_profile.has(
                     ProviderProfile.full_name.icontains(text, autoescape=True)
                 ),
+                User.admin_profile.has(AdminProfile.full_name.icontains(text, autoescape=True)),
             )
         )
     total = db.scalar(select(func.count()).select_from(query.subquery()))
     users = db.scalars(
-        query.options(selectinload(User.customer_profile), selectinload(User.provider_profile))
+        query.options(
+            selectinload(User.customer_profile),
+            selectinload(User.admin_profile),
+            selectinload(User.provider_profile)
+            .selectinload(ProviderProfile.services)
+            .joinedload(ProviderService.category),
+        )
         .order_by(User.created_at.desc(), User.id)
         .limit(limit)
         .offset(offset)

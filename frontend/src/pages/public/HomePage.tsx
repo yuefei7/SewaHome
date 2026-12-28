@@ -1,8 +1,8 @@
-import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { listCategories } from '../../api/services'
 import { useAuth } from '../../auth/AuthContext'
 import { HOME_BY_ROLE } from '../../auth/routes'
+import { CategoryCards } from '../../components/CategoryCards'
 import { LoadError, Loading } from '../../components/ui'
 import { useLoad } from '../../lib/useLoad'
 
@@ -58,24 +58,7 @@ function Services() {
       <h2 className="text-3xl font-bold tracking-tight">What do you need help with?</h2>
       {state.status === 'loading' && <Loading />}
       {state.status === 'error' && <LoadError onRetry={reload} />}
-      {state.status === 'done' && (
-        <ul className="mt-8 grid gap-x-10 sm:grid-cols-2">
-          {state.data.map(({ slug, name, description }) => (
-            <li key={slug} className="border-t border-neutral-200">
-              <Link
-                to={`/workers?category=${slug}`}
-                className="group flex h-full items-center justify-between gap-4 py-4"
-              >
-                <span>
-                  <span className="block text-lg font-semibold group-hover:text-brand">{name}</span>
-                  <span className="block text-neutral-600">{description}</span>
-                </span>
-                <ChevronRight className="size-5 shrink-0 text-brand" aria-hidden />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      {state.status === 'done' && <CategoryCards categories={state.data} />}
     </section>
   )
 }

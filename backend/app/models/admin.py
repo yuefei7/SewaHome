@@ -10,11 +10,32 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, checked_enum
-from app.models.file import StoredFile
+from app.models.file import StoredFile, photo_url
 
 if TYPE_CHECKING:
     from app.models.provider import ProviderProfile
     from app.models.user import User
+
+
+class AdminProfile(Base):
+    """An administrator's name and photo. Accounts are made with only an email and a
+    phone number, so there is no row until the administrator first saves something."""
+
+    __tablename__ = "admin_profiles"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True
+    )
+    full_name: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    photo_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("stored_files.id", ondelete="SET NULL"), unique=True
+    )
+
+    user: Mapped[User] = relationship(back_populates="admin_profile")
+
+    @property
+    def photo_url(self) -> str | None:
+        return photo_url(self.photo_id)
 
 
 class DocumentType(StrEnum):

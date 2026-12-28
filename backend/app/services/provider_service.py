@@ -13,12 +13,11 @@ from app.models import (
     ProviderProfile,
     ProviderService,
     ServiceCategory,
-    StoredFile,
     User,
     VerificationStatus,
 )
 from app.schemas.service import OfferedService
-from app.services import availability_service
+from app.services import availability_service, picture_service
 from app.utils.files import read_photo
 
 
@@ -87,30 +86,10 @@ def replace_services(db: Session, profile: ProviderProfile, offered: list[Offere
 
 
 def set_photo(db: Session, profile: ProviderProfile, upload: UploadFile) -> None:
-    data, content_type = read_photo(upload)
+    photo = read_photo(upload)
     lock_profile(db, profile)
-    old = db.get(StoredFile, profile.photo_id) if profile.photo_id else None
-    photo = StoredFile(data=data, content_type=content_type)
-    db.add(photo)
-    db.flush()
-    profile.photo_id = photo.id
-    db.flush()
-    if old is not None:
-        db.delete(old)
+    profile.photo_id = picture_service.store(db, profile.photo_id, photo)
     db.commit()
-
-
-def get_photo(db: Session, photo_id: uuid.UUID) -> StoredFile:
-    """Find a profile photo. The join keeps every other stored file out of reach."""
-    photo = db.scalar(
-        select(StoredFile)
-        .join(ProviderProfile, ProviderProfile.photo_id == StoredFile.id)
-        .join(ProviderProfile.user)
-        .where(StoredFile.id == photo_id, User.is_active)
-    )
-    if photo is None:
-        raise NotFoundError("Photo not found")
-    return photo
 
 
 def _visible_providers():

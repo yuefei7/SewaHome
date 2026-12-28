@@ -406,3 +406,34 @@ export function CountBadge({ count, label }: { count: number; label: string }) {
     </span>
   )
 }
+
+/** A button that opens the phone's or computer's own window for choosing a picture. */
+export function FileButton({
+  busy,
+  onChoose,
+  children,
+}: {
+  busy: boolean
+  onChoose: (file: File) => void
+  children: ReactNode
+}) {
+  return (
+    <label
+      className={`${secondaryButton} inline-block cursor-pointer has-disabled:opacity-40 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand`}
+    >
+      {busy ? 'Uploading' : children}
+      <input
+        type="file"
+        accept="image/jpeg,image/png"
+        disabled={busy}
+        className="sr-only"
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          // Cleared so that choosing the same file again still counts as a change.
+          event.target.value = ''
+          if (file) onChoose(file)
+        }}
+      />
+    </label>
+  )
+}

@@ -2,6 +2,7 @@
 
 from app.models.admin import (
     AdminActivityLog,
+    AdminProfile,
     DocumentType,
     ProviderVerification,
     ReviewStatus,
@@ -29,6 +30,7 @@ __all__ = [
     "ACTIVE_STATUSES",
     "Address",
     "AdminActivityLog",
+    "AdminProfile",
     "AvailabilityRule",
     "Base",
     "Booking",

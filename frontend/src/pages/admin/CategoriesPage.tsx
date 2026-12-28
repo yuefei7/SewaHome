@@ -1,22 +1,26 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   type AdminCategory,
-  type CategoryInput,
   createCategory,
   deleteCategory,
   listAllCategories,
+  removeCategoryImage,
   updateCategory,
+  uploadCategoryImage,
 } from '../../api/admin'
 import { toFormErrors } from '../../api/errors'
+import { CategoryImage } from '../../components/CategoryImage'
 import {
   CheckboxField,
   ErrorMessage,
+  FileButton,
   LoadError,
   Loading,
   secondaryButton,
   SubmitButton,
   TextField,
 } from '../../components/ui'
+import { fileProblem } from '../../lib/files'
 import { useForm } from '../../lib/useForm'
 import { useLoad } from '../../lib/useLoad'
 
@@ -29,17 +33,16 @@ export function CategoriesPage() {
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold tracking-tight">Services</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Service categories</h1>
         {!adding && (
           <button type="button" className={secondaryButton} onClick={() => setAdding(true)}>
-            Add a service
+            Add a category
           </button>
         )}
       </div>
       {adding && (
         <CategoryForm
-          submitLabel="Add service"
-          save={createCategory}
+          submitLabel="Add category"
           onSaved={() => {
             setAdding(false)
             reload()
@@ -53,7 +56,7 @@ export function CategoriesPage() {
         ))}
       </ul>
       {state.data.length === 0 && (
-        <p className="py-16 text-center text-neutral-600">No services yet. Add the first one.</p>
+        <p className="py-16 text-center text-neutral-600">No categories yet. Add the first one.</p>
       )}
     </div>
   )
@@ -87,7 +90,6 @@ function CategoryRow({ category, onChanged }: { category: AdminCategory; onChang
         <CategoryForm
           category={category}
           submitLabel="Save changes"
-          save={(data) => updateCategory(category.id, data)}
           onSaved={onChanged}
           onCancel={() => setEditing(false)}
         />
@@ -97,6 +99,7 @@ function CategoryRow({ category, onChanged }: { category: AdminCategory; onChang
   return (
     <li className="py-4">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <CategoryImage category={category} className="max-w-28 rounded-lg" />
         <div className="min-w-60 flex-1">
           <h2 className="font-semibold">
             {category.name}
@@ -148,24 +151,48 @@ function CategoryRow({ category, onChanged }: { category: AdminCategory; onChang
 function CategoryForm({
   category,
   submitLabel,
-  save,
   onSaved,
   onCancel,
 }: {
   category?: AdminCategory
   submitLabel: string
-  save: (data: CategoryInput) => Promise<unknown>
   onSaved: () => void
   onCancel: () => void
 }) {
+  // Kept from the first try, so that trying again after a refused picture does not add the
+  // category twice.
+  const id = useRef(category?.id)
+  // What the picture will be after saving: a new file, none, or as it was.
+  const [picture, setPicture] = useState<File | 'none' | 'same'>('same')
+  const [preview, setPreview] = useState(category?.image_url ?? null)
+  const [problem, setProblem] = useState<string>()
   const { errors, busy, onSubmit } = useForm(async (values, form) => {
-    await save({
+    const data = {
       name: values.name!,
       description: values.description!,
       is_care_service: form.has('is_care_service'),
-    })
+    }
+    if (id.current) await updateCategory(id.current, data)
+    else id.current = (await createCategory(data)).id
+    if (picture === 'none') await removeCategoryImage(id.current)
+    else if (picture !== 'same') await uploadCategoryImage(id.current, picture)
     onSaved()
   })
+
+  // The browser keeps the chosen file in memory until its address is given back.
+  useEffect(() => {
+    if (preview?.startsWith('blob:')) return () => URL.revokeObjectURL(preview)
+  }, [preview])
+
+  function choose(file: File) {
+    const found = fileProblem(file)
+    setProblem(found)
+    if (found) return
+    setPicture(file)
+    setPreview(URL.createObjectURL(file))
+  }
+
+  const pictureError = problem ?? errors.fields.file
   return (
     <form onSubmit={onSubmit} className="mt-6 max-w-xl space-y-5">
       {errors.form && <ErrorMessage>{errors.form}</ErrorMessage>}
@@ -185,6 +212,41 @@ function CategoryForm({
         defaultValue={category?.description}
         error={errors.fields.description}
       />
+      <div className="flex flex-wrap items-center gap-5">
+        <CategoryImage
+          category={{ slug: category?.slug ?? '', image_url: preview }}
+          className="max-w-40 rounded-lg"
+        />
+        <div className="min-w-48 flex-1">
+          <div className="flex flex-wrap gap-2">
+            <FileButton busy={busy} onChoose={choose}>
+              {preview ? 'Change picture' : 'Add a picture'}
+            </FileButton>
+            {preview && (
+              <button
+                type="button"
+                className={secondaryButton}
+                disabled={busy}
+                onClick={() => {
+                  setPicture(category?.image_url ? 'none' : 'same')
+                  setPreview(null)
+                  setProblem(undefined)
+                }}
+              >
+                Remove
+              </button>
+            )}
+          </div>
+          <p className="mt-2 text-sm text-neutral-600">
+            Customers see it when they choose a service. JPEG or PNG, up to 5 MB.
+          </p>
+          {pictureError && (
+            <p role="alert" className="mt-1 text-sm text-red-700">
+              {pictureError}
+            </p>
+          )}
+        </div>
+      </div>
       <CheckboxField
         name="is_care_service"
         defaultChecked={category?.is_care_service}
@@ -194,7 +256,10 @@ function CategoryForm({
         <div>
           <SubmitButton busy={busy}>{submitLabel}</SubmitButton>
         </div>
-        <button type="button" className={secondaryButton} disabled={busy} onClick={onCancel}>
+        <button type="button" className={secondaryButton} disabled={busy}
+          // If only the picture was refused, the rest is saved and the list must show it.
+          onClick={() => (id.current && errors.fields.file ? onSaved() : onCancel())}
+        >
           Cancel
         </button>
       </div>

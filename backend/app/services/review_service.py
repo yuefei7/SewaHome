@@ -1,10 +1,18 @@
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.errors import ConflictError, NotFoundError
-from app.models import Booking, NotificationType, ProviderProfile, Review, Role, User
+from app.models import (
+    Booking,
+    CustomerProfile,
+    NotificationType,
+    ProviderProfile,
+    Review,
+    Role,
+    User,
+)
 from app.services import admin_log_service, booking_service, provider_service
 
 
@@ -76,11 +84,31 @@ def list_for_provider(
 
 
 def list_all(
-    db: Session, is_hidden: bool | None, limit: int, offset: int
+    db: Session,
+    is_hidden: bool | None,
+    rating: int | None,
+    text: str | None,
+    user_id: uuid.UUID | None,
+    limit: int,
+    offset: int,
 ) -> tuple[list[Review], int]:
     query = select(Review)
     if is_hidden is not None:
         query = query.where(Review.is_hidden.is_(is_hidden))
+    if rating is not None:
+        query = query.where(Review.rating == rating)
+    if user_id is not None:
+        query = query.where(
+            or_(Review.customer.has(user_id=user_id), Review.provider.has(user_id=user_id))
+        )
+    if text:
+        query = query.where(
+            or_(
+                Review.comment.icontains(text, autoescape=True),
+                Review.customer.has(CustomerProfile.full_name.icontains(text, autoescape=True)),
+                Review.provider.has(ProviderProfile.full_name.icontains(text, autoescape=True)),
+            )
+        )
     return _page(db, query, limit, offset)
 
 

@@ -9,6 +9,7 @@ from sqlalchemy import CheckConstraint, ForeignKey, Index, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, checked_enum
+from app.models.file import photo_url
 
 if TYPE_CHECKING:
     from app.models.availability import AvailabilityRule
@@ -68,4 +69,4 @@ class ProviderProfile(Base):
 
     @property
     def photo_url(self) -> str | None:
-        return f"/api/v1/photos/{self.photo_id}" if self.photo_id else None
+        return photo_url(self.photo_id)

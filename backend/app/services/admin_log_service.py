@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.models import (
     AdminActivityLog,
+    AdminProfile,
     Complaint,
     CustomerProfile,
     ProviderProfile,
@@ -16,9 +17,18 @@ from app.models import (
 )
 
 _USER_NAMES = (
-    select(User.id, func.coalesce(CustomerProfile.full_name, ProviderProfile.full_name, User.email))
+    select(
+        User.id,
+        func.coalesce(
+            CustomerProfile.full_name,
+            ProviderProfile.full_name,
+            func.nullif(AdminProfile.full_name, ""),
+            User.email,
+        ),
+    )
     .outerjoin(User.customer_profile)
     .outerjoin(User.provider_profile)
+    .outerjoin(User.admin_profile)
 )
 
 # For each table in the log, a query for the id and name of its rows. A review, an ID or a
@@ -76,7 +86,7 @@ def list_page(
     total = db.scalar(select(func.count()).select_from(AdminActivityLog))
     entries = db.scalars(
         select(AdminActivityLog)
-        .options(joinedload(AdminActivityLog.admin))
+        .options(joinedload(AdminActivityLog.admin).joinedload(User.admin_profile))
         .order_by(AdminActivityLog.created_at.desc(), AdminActivityLog.id)
         .limit(limit)
         .offset(offset)

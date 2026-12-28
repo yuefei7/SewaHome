@@ -12,7 +12,8 @@ MAX_FILE_BYTES = 5 * 1024 * 1024
 # The whole request: the file, plus the other form fields around it.
 MAX_UPLOAD_BODY = MAX_FILE_BYTES + 64 * 1024
 
-_PHOTO_SIZE = 640
+_PHOTO_SIZE = (640, 640)
+_CATEGORY_IMAGE_SIZE = (960, 720)
 # A small file can unpack into a huge picture. These limits fit a phone's camera and
 # the free server's 512 MB of memory.
 _MAX_PIXELS = 60_000_000
@@ -32,7 +33,7 @@ def _open_image(data: bytes) -> Image.Image | None:
     try:
         image = Image.open(io.BytesIO(data), formats=["JPEG", "PNG"])
         too_large = image.width * image.height > _MAX_PIXELS
-        image.draft("RGB", (_PHOTO_SIZE * 2, _PHOTO_SIZE * 2))
+        image.draft("RGB", (1280, 1280))
         if too_large or image.width * image.height > _MAX_DECODED_PIXELS:
             raise InvalidFieldError("file", "This picture has too many pixels. Use a smaller one")
         image.load()
@@ -54,7 +55,17 @@ def read_document(upload: UploadFile) -> tuple[bytes, str]:
 
 
 def read_photo(upload: UploadFile) -> tuple[bytes, str]:
-    """Return a profile photo as a small square JPEG.
+    """Return a profile photo as a small square JPEG."""
+    return _resize(upload, _PHOTO_SIZE)
+
+
+def read_category_image(upload: UploadFile) -> tuple[bytes, str]:
+    """Return a picture for a service category as a JPEG, wider than it is high."""
+    return _resize(upload, _CATEGORY_IMAGE_SIZE)
+
+
+def _resize(upload: UploadFile, size: tuple[int, int]) -> tuple[bytes, str]:
+    """Fill the size, cutting off what sticks out.
 
     Saving it again also drops hidden data, such as the place a phone took it.
     """
@@ -64,7 +75,7 @@ def read_photo(upload: UploadFile) -> tuple[bytes, str]:
     image = ImageOps.exif_transpose(image).convert("RGBA")
     background = Image.new("RGBA", image.size, "white")
     image = Image.alpha_composite(background, image).convert("RGB")
-    image = ImageOps.fit(image, (_PHOTO_SIZE, _PHOTO_SIZE))
+    image = ImageOps.fit(image, size)
     output = io.BytesIO()
     image.save(output, "JPEG", quality=85)
     return output.getvalue(), "image/jpeg"

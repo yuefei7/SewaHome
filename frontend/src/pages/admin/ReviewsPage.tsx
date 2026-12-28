@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { type AdminReview, hideReview, listAllReviews } from '../../api/admin'
+import { SearchBox } from '../../components/SearchBox'
 import { Stars } from '../../components/Stars'
 import {
   ErrorMessage,
@@ -16,17 +17,23 @@ const PAGE_SIZE = 20
 
 export function ReviewsPage() {
   const [onlyHidden, setOnlyHidden] = useState(false)
+  const [rating, setRating] = useState<number>()
+  const [q, setQ] = useState('')
   const [offset, setOffset] = useState(0)
   const load = useCallback(
-    () => listAllReviews({ hidden: onlyHidden || undefined, limit: PAGE_SIZE, offset }),
-    [onlyHidden, offset],
+    () =>
+      listAllReviews({
+        hidden: onlyHidden || undefined,
+        rating,
+        q: q || undefined,
+        limit: PAGE_SIZE,
+        offset,
+      }),
+    [onlyHidden, rating, q, offset],
   )
   const { state, reload, refresh } = useLoad(load)
 
-  function filter(hidden: boolean) {
-    setOnlyHidden(hidden)
-    setOffset(0)
-  }
+  const filtered = onlyHidden || rating !== undefined || q !== ''
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6">
@@ -34,11 +41,44 @@ export function ReviewsPage() {
       <p className="mt-2 text-neutral-600">
         A hidden review leaves the worker’s page and no longer counts in their rating.
       </p>
-      <div className="mt-6 flex gap-2" role="group" aria-label="Filter reviews">
-        <FilterButton active={!onlyHidden} onClick={() => filter(false)}>
+      <SearchBox
+        label="Name or words in the review"
+        value={q}
+        onSearch={(text) => {
+          setQ(text)
+          setOffset(0)
+        }}
+      />
+      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filter reviews">
+        <FilterButton
+          active={!onlyHidden && rating === undefined}
+          onClick={() => {
+            setOnlyHidden(false)
+            setRating(undefined)
+            setOffset(0)
+          }}
+        >
           All
         </FilterButton>
-        <FilterButton active={onlyHidden} onClick={() => filter(true)}>
+        {[5, 4, 3, 2, 1].map((stars) => (
+          <FilterButton
+            key={stars}
+            active={rating === stars}
+            onClick={() => {
+              setRating(rating === stars ? undefined : stars)
+              setOffset(0)
+            }}
+          >
+            {stars === 1 ? '1 star' : `${stars} stars`}
+          </FilterButton>
+        ))}
+        <FilterButton
+          active={onlyHidden}
+          onClick={() => {
+            setOnlyHidden(!onlyHidden)
+            setOffset(0)
+          }}
+        >
           Hidden
         </FilterButton>
       </div>
@@ -46,7 +86,7 @@ export function ReviewsPage() {
       {state.status === 'error' && <LoadError onRetry={reload} />}
       {state.status === 'done' && state.data.items.length === 0 && (
         <p className="py-16 text-center text-neutral-600">
-          {onlyHidden ? 'No hidden reviews.' : 'No reviews yet.'}
+          {filtered ? 'No reviews match this.' : 'No reviews yet.'}
         </p>
       )}
       {state.status === 'done' && state.data.items.length > 0 && (
