@@ -261,7 +261,9 @@ alembic upgrade head
 
 To try eSewa, sign in on its test site with the test ID, password and token listed under
 "Credentials" in [eSewa's documentation](https://developer.esewa.com.np/pages/Epay-V2). Never use a
-real eSewa account there.
+real eSewa account there. If the site says that it could not reach eSewa, the server's log says why.
+eSewa's test site does not accept connections from every server, so it may work on your own computer
+in Nepal but not on a host abroad. The pretend payment works everywhere.
 
 ## How reviews work
 

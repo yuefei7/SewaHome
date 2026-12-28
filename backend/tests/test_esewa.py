@@ -179,6 +179,22 @@ def test_when_esewa_does_not_answer(pay, check, accepted, see, esewa, db, answer
     assert _payments(db) == [("esewa", "cancelled"), ("cash", "pending")]
 
 
+def test_the_second_address_is_asked_only_if_the_first_does_not_answer(monkeypatch):
+    urls = []
+
+    def get(url, params, **options):
+        urls.append(url)
+        if "//rc.esewa" in url and len(urls) == 1:
+            raise httpx.ConnectTimeout("too slow")
+        return httpx.Response(200, json={**params, "status": "COMPLETE"})
+
+    monkeypatch.setattr("app.services.esewa_service.httpx.get", get)
+    assert esewa_service.ask("SEWA-1", 60000) == esewa_service.Answer.PAID
+    assert esewa_service.ask("SEWA-1", 60000) == esewa_service.Answer.PAID
+    first, second = esewa_service.STATUS_URLS
+    assert urls == [first, second, first]
+
+
 def test_a_slow_esewa_cannot_hold_up_the_whole_site(pay, check, accepted, esewa):
     payment = pay(accepted, "esewa").json()
     for _ in range(4):

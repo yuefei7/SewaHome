@@ -23,7 +23,12 @@ logger = logging.getLogger(__name__)
 # eSewa publishes these test values for everyone (developer.esewa.com.np/pages/Epay-V2),
 # so they are no secret. Real ones must come from environment variables instead.
 FORM_URL = "https://rc-epay.esewa.com.np/api/epay/main/v2/form"
-STATUS_URL = "https://rc.esewa.com.np/api/epay/transaction/status/"
+# Guides disagree on which of these answers in the sandbox, so the second is tried if the
+# first cannot be reached or gives no status.
+STATUS_URLS = (
+    "https://rc.esewa.com.np/api/epay/transaction/status/",
+    "https://rc-epay.esewa.com.np/api/epay/transaction/status/",
+)
 PRODUCT_CODE = "EPAYTEST"
 SECRET_KEY = "8gBm/:&EnhH.1/q"
 
@@ -97,35 +102,45 @@ def _matches(body: dict, reference: str, amount_paisa: int) -> bool:
     )
 
 
-def ask(reference: str, amount_paisa: int) -> Answer:
-    """Ask eSewa what became of a payment."""
-    if not _calls.acquire(blocking=False):
-        raise UnavailableError(_UNREACHABLE)
+def _fetch(url: str, reference: str, amount_paisa: int) -> dict | None:
+    """What one address says about a payment, or None if it gives no status."""
     try:
         response = httpx.get(
-            STATUS_URL,
+            url,
             params={
                 "product_code": PRODUCT_CODE,
                 "total_amount": _rupees(amount_paisa),
                 "transaction_uuid": reference,
             },
-            timeout=8,
+            timeout=5,
         )
         body = response.json()
     except (httpx.HTTPError, ValueError) as error:
-        logger.error("Could not ask eSewa about %s: %r", reference, error)
-        raise UnavailableError(_UNREACHABLE) from error
+        logger.error("Could not ask %s about %s: %r", url, reference, error)
+        return None
+    if response.is_error or not isinstance(body, dict) or not isinstance(body.get("status"), str):
+        logger.error("%s gave no status for %s: %s", url, reference, response.text[:500])
+        return None
+    return body
+
+
+def ask(reference: str, amount_paisa: int) -> Answer:
+    """Ask eSewa what became of a payment."""
+    if not _calls.acquire(blocking=False):
+        raise UnavailableError(_UNREACHABLE)
+    try:
+        answers = (_fetch(url, reference, amount_paisa) for url in STATUS_URLS)
+        body = next((body for body in answers if body), None)
     finally:
         _calls.release()
-
-    status = body.get("status") if isinstance(body, dict) else None
-    if response.is_error or not isinstance(status, str):
-        logger.error("eSewa gave no status for %s: %s", reference, response.text[:500])
+    if body is None:
         raise UnavailableError(_UNREACHABLE)
+
+    status = body["status"]
     if status == "COMPLETE":
         if _matches(body, reference, amount_paisa):
             return Answer.PAID
-        logger.error("eSewa's answer does not match payment %s: %s", reference, response.text[:500])
+        logger.error("eSewa's answer does not match payment %s: %s", reference, body)
         return Answer.WAITING
     if status in ("NOT_FOUND", "CANCELED", "FULL_REFUND"):
         return Answer.NOT_PAID
