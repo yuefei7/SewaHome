@@ -162,7 +162,14 @@ function Row({ person }: { person: Person }) {
           <td className="pr-6 tabular-nums">{person.bookings}</td>
         </>
       )}
-      <td className="pr-6 tabular-nums">{person.finished_jobs}</td>
+      <td className="pr-6 tabular-nums">
+        {person.finished_jobs}
+        {person.role === 'provider' && person.missed_jobs > 0 && (
+          <span className="block text-sm font-semibold text-red-700">
+            {person.missed_jobs} missed
+          </span>
+        )}
+      </td>
       <td className="pr-6 tabular-nums">{formatRupees(person.finished_value_paisa)}</td>
       <td className={`pr-6 ${person.is_active ? '' : 'font-semibold text-red-700'}`}>
         {person.is_active ? 'Active' : 'Suspended'}
