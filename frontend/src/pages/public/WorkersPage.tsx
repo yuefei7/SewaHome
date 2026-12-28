@@ -6,6 +6,7 @@ import { MAX_DAYS_AHEAD } from '../../api/availability'
 import { type Category, listCategories } from '../../api/services'
 import { searchWorkers, type Worker } from '../../api/workers'
 import { Avatar } from '../../components/Avatar'
+import { CategoryImage } from '../../components/CategoryImage'
 import { RatingSummary } from '../../components/Stars'
 import {
   LoadError,
@@ -83,6 +84,17 @@ function Search({ categories }: { categories: Category[] }) {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
       <h1 className="text-3xl font-bold tracking-tight">Find a worker</h1>
+      <ServiceStrip
+        categories={categories}
+        chosen={category}
+        onChoose={(slug) => {
+          const next = new URLSearchParams(params)
+          next.delete('page')
+          if (slug) next.set('category', slug)
+          else next.delete('category')
+          setParams(next)
+        }}
+      />
       {/* The key fills the form in again when Back or a link changes the filters. */}
       <form
         key={[q, category, district, maxRate, date, minRating, sort].join('|')}
@@ -181,6 +193,40 @@ function Search({ categories }: { categories: Category[] }) {
           />
         </>
       )}
+    </div>
+  )
+}
+
+/** The services as small pictures in one row. Choosing the chosen one again clears it. */
+function ServiceStrip({
+  categories,
+  chosen,
+  onChoose,
+}: {
+  categories: Category[]
+  chosen: string
+  onChoose: (slug: string) => void
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Choose a service"
+      className="-mx-4 mt-6 flex gap-3 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6"
+    >
+      {categories.map((category) => (
+        <button
+          key={category.id}
+          type="button"
+          aria-pressed={category.slug === chosen}
+          onClick={() => onChoose(category.slug === chosen ? '' : category.slug)}
+          className="flex w-28 shrink-0 flex-col overflow-hidden rounded-lg border border-neutral-300 text-left hover:border-brand aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white"
+        >
+          <CategoryImage category={category} />
+          <span className="block px-2.5 py-2 text-sm leading-tight font-semibold">
+            {category.name}
+          </span>
+        </button>
+      ))}
     </div>
   )
 }

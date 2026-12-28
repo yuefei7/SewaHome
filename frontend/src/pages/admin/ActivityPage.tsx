@@ -6,7 +6,12 @@ import { useLoad } from '../../lib/useLoad'
 
 const PAGE_SIZE = 20
 
-/** What an entry says, after the administrator's email. */
+const FIELD_NAMES: Record<string, string> = { full_name: 'name', phone: 'phone number' }
+
+const fieldNames = (fields: unknown) =>
+  (Array.isArray(fields) ? fields : []).map((field) => FIELD_NAMES[field] ?? field).join(' and ')
+
+/** What an entry says, after the administrator's name. */
 function describe({ action, target, details }: Activity): string {
   // A deleted service has no row to take its name from, but the entry kept it.
   const name = target ?? (typeof details.name === 'string' ? details.name : 'a deleted entry')
@@ -15,6 +20,14 @@ function describe({ action, target, details }: Activity): string {
       return `suspended ${name}`
     case 'user.reactivate':
       return `let ${name} back in`
+    case 'user.update':
+      return `corrected the ${fieldNames(details.fields)} of ${name}`
+    case 'admin.profile':
+      return 'changed their own profile'
+    case 'admin.email':
+      return 'changed their own email'
+    case 'admin.password':
+      return 'changed their own password'
     case 'verification.view_document':
       return `opened the ID of ${name}`
     case 'verification.approved':
@@ -37,6 +50,10 @@ function describe({ action, target, details }: Activity): string {
       if (details.is_active === false) return `hid the service ${name}`
       if (details.is_active === true) return `showed the service ${name} again`
       return `changed the service ${name}`
+    case 'category.image':
+      return `changed the picture of the service ${name}`
+    case 'category.image_removed':
+      return `removed the picture of the service ${name}`
     case 'category.delete':
       return `deleted the service ${name}`
     default:
@@ -75,7 +92,7 @@ export function ActivityPage() {
               return (
                 <li key={item.id} className="py-4">
                   <p className="break-words">
-                    <span className="font-semibold">{item.admin_email}</span> {describe(item)}
+                    <span className="font-semibold">{item.admin_name}</span> {describe(item)}
                   </p>
                   {more && <p className="break-words whitespace-pre-line">{more}</p>}
                   <p className="mt-0.5 text-sm text-neutral-600">

@@ -1,6 +1,7 @@
 import re
 import uuid
 
+from fastapi import UploadFile
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -8,7 +9,8 @@ from sqlalchemy.orm import Session
 from app.core.errors import ConflictError, FieldConflictError, InvalidFieldError, NotFoundError
 from app.models import ProviderService, ServiceCategory, User
 from app.schemas.service import CategoryCreate
-from app.services import admin_log_service
+from app.services import admin_log_service, picture_service
+from app.utils.files import read_category_image
 
 _TABLE = ServiceCategory.__tablename__
 
@@ -91,9 +93,37 @@ def update(db: Session, admin: User, category_id: uuid.UUID, changes: dict) -> S
     return category
 
 
+def _lock(db: Session, category_id: uuid.UUID) -> ServiceCategory:
+    """Two pictures sent at once replace each other in turn, so none is left behind."""
+    category = _get(db, category_id)
+    db.refresh(category, with_for_update=True)
+    return category
+
+
+def set_image(
+    db: Session, admin: User, category_id: uuid.UUID, upload: UploadFile
+) -> ServiceCategory:
+    image = read_category_image(upload)
+    category = _lock(db, category_id)
+    category.image_id = picture_service.store(db, category.image_id, image)
+    admin_log_service.record(db, admin, "category.image", _TABLE, category.id)
+    db.commit()
+    return category
+
+
+def remove_image(db: Session, admin: User, category_id: uuid.UUID) -> ServiceCategory:
+    category = _lock(db, category_id)
+    if category.image_id is not None:
+        picture_service.remove(db, category.image_id)
+        category.image_id = None
+        admin_log_service.record(db, admin, "category.image_removed", _TABLE, category.id)
+    db.commit()
+    return category
+
+
 def delete(db: Session, admin: User, category_id: uuid.UUID) -> None:
     category = _get(db, category_id)
-    name = category.name
+    name, image_id = category.name, category.image_id
     db.delete(category)
     try:
         db.flush()
@@ -103,5 +133,6 @@ def delete(db: Session, admin: User, category_id: uuid.UUID) -> None:
         raise ConflictError(
             "This service has workers or bookings. Hide it instead of deleting it"
         ) from exc
+    picture_service.remove(db, image_id)
     admin_log_service.record(db, admin, "category.delete", _TABLE, category_id, name=name)
     db.commit()

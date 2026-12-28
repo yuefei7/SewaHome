@@ -158,6 +158,8 @@ class Admin(Person):
     @task
     def look_around(self) -> None:
         self.get("/admin/analytics")
+        self.get("/admin/revenue")
+        self.get("/admin/reports/monthly")
         for page in ("users", "bookings", "payments", "reviews", "commission"):
             self.get(f"/admin/{page}?limit=20", name=f"/admin/{page}")
 

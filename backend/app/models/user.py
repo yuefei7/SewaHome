@@ -5,6 +5,7 @@ from enum import StrEnum
 from sqlalchemy import DateTime, ForeignKey, String, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.models.admin import AdminProfile
 from app.models.base import Base, checked_enum
 from app.models.customer import CustomerProfile
 from app.models.provider import ProviderProfile
@@ -28,12 +29,13 @@ class User(Base):
 
     customer_profile: Mapped[CustomerProfile | None] = relationship(back_populates="user")
     provider_profile: Mapped[ProviderProfile | None] = relationship(back_populates="user")
+    admin_profile: Mapped[AdminProfile | None] = relationship(back_populates="user")
 
     @property
     def full_name(self) -> str | None:
-        """Admins have no profile, so they have no name here."""
-        profile = self.customer_profile or self.provider_profile
-        return profile.full_name if profile else None
+        """Empty for administrators who have not given their name."""
+        profile = self.customer_profile or self.provider_profile or self.admin_profile
+        return (profile.full_name or None) if profile else None
 
 
 class RefreshToken(Base):

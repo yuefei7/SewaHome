@@ -22,8 +22,15 @@ domestic workers. FastAPI and PostgreSQL on the backend, React on the frontend.
 - After confirming that the work is done, customers can rate the worker from 1 to 5 stars and write a
   review. Search can filter and sort by rating.
 - Workers pay no commission on their first 3 finished jobs, and 10% of each job after those.
-- Administrators can see the list of users, payments and commission, check IDs, hide reviews, and add, edit or
-  hide services.
+- Administrators have a dashboard with total bookings, revenue, people and charts for the last 7,
+  30 or 90 days.
+- They can search customers and service providers, open one person's bookings and reviews, correct
+  their name or phone number, and check IDs.
+- They can add, edit or hide service categories and give each one a picture. Customers choose a
+  service by its picture on the home page, in their account and when they look for a worker.
+- They can see the commission by month, service and worker, and make a report of any month to
+  print, save as PDF or open in Excel.
+- They can search and hide reviews, and change their own name, photo, phone, email and password.
 - Customers and workers who forget their password can get a link by email to choose a new one.
 - Administrators can suspend customers and workers, answer complaints, see every booking, and read
   statistics and a log of what administrators did.

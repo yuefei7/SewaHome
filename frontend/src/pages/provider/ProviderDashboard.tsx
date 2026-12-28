@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { DISTRICTS, type District } from '../../api/auth'
 import { getMyCommission, type MyCommission } from '../../api/commission'
-import { toFormErrors } from '../../api/errors'
 import {
   getProviderProfile,
   type ProviderProfile,
@@ -11,13 +10,12 @@ import {
   type VerificationStatus,
 } from '../../api/profiles'
 import { useAuth } from '../../auth/AuthContext'
-import { Avatar } from '../../components/Avatar'
+import { PhotoForm } from '../../components/PhotoForm'
 import { RatingSummary } from '../../components/Stars'
 import {
   ErrorMessage,
   LoadError,
   Loading,
-  secondaryButton,
   SelectField,
   SubmitButton,
   SuccessMessage,
@@ -25,7 +23,6 @@ import {
   TextField,
 } from '../../components/ui'
 import { formatRupees } from '../../lib/format'
-import { fileProblem } from '../../lib/files'
 import { useForm } from '../../lib/useForm'
 import { useLoad } from '../../lib/useLoad'
 import { useLiveEvents } from '../../live/LiveContext'
@@ -72,7 +69,12 @@ export function ProviderDashboard() {
         </p>
       )}
       <CommissionNote commission={commission} />
-      <PhotoForm profile={profile} />
+      <PhotoForm
+        name={profile.full_name}
+        initial={profile.photo_url}
+        upload={uploadPhoto}
+        hint="Everyone can see this."
+      />
       <ProfileForm profile={profile} />
     </div>
   )
@@ -120,58 +122,6 @@ function CommissionNote({ commission }: { commission: MyCommission }) {
         </p>
       )}
     </section>
-  )
-}
-
-function PhotoForm({ profile }: { profile: ProviderProfile }) {
-  const [photoUrl, setPhotoUrl] = useState(profile.photo_url)
-  const [error, setError] = useState<string>()
-  const [busy, setBusy] = useState(false)
-
-  async function upload(file: File) {
-    const problem = fileProblem(file)
-    setError(problem)
-    if (problem) return
-    setBusy(true)
-    try {
-      setPhotoUrl((await uploadPhoto(file)).photo_url)
-    } catch (failure) {
-      const { form, fields } = toFormErrors(failure)
-      setError(form ?? fields.file)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <div className="mt-8 flex items-center gap-5">
-      <Avatar name={profile.full_name} photoUrl={photoUrl} size="large" />
-      <div>
-        <label
-          className={`${secondaryButton} inline-block cursor-pointer has-disabled:opacity-40 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand`}
-        >
-          {busy ? 'Uploading' : photoUrl ? 'Change photo' : 'Add a photo'}
-          <input
-            type="file"
-            accept="image/jpeg,image/png"
-            disabled={busy}
-            className="sr-only"
-            onChange={(event) => {
-              const file = event.target.files?.[0]
-              // Cleared so that choosing the same file again still counts as a change.
-              event.target.value = ''
-              if (file) void upload(file)
-            }}
-          />
-        </label>
-        <p className="mt-2 text-sm text-neutral-600">Everyone can see this. JPEG or PNG, up to 5 MB.</p>
-        {error && (
-          <p role="alert" className="mt-1 text-sm text-red-700">
-            {error}
-          </p>
-        )}
-      </div>
-    </div>
   )
 }
 

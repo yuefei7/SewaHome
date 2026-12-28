@@ -13,6 +13,7 @@ class CategoryOut(BaseModel):
     slug: str
     description: str
     is_care_service: bool
+    image_url: str | None = Field(description="Its picture, if an admin has added one")
 
 
 class AdminCategoryOut(CategoryOut):

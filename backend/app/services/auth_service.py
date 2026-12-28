@@ -57,13 +57,18 @@ def find_session(db: Session, session_id: uuid.UUID, user_id: uuid.UUID) -> Refr
     )
 
 
-def end_all_sessions(db: Session, user: User) -> list[uuid.UUID]:
-    """End every open session in the caller's transaction, and return their ids. Once that
-    is saved, close their live connections with `manager.close_session`."""
+def end_all_sessions(db: Session, user: User, *, keep: uuid.UUID | None = None) -> list[uuid.UUID]:
+    """End every open session, except the one to keep, in the caller's transaction, and
+    return their ids. Once that is saved, close their live connections with
+    `manager.close_session`."""
     return list(
         db.scalars(
             update(RefreshToken)
-            .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
+            .where(
+                RefreshToken.user_id == user.id,
+                RefreshToken.revoked_at.is_(None),
+                RefreshToken.id.is_distinct_from(keep),
+            )
             .values(revoked_at=datetime.now(UTC))
             .returning(RefreshToken.id)
         )

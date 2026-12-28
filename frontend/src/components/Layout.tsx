@@ -117,7 +117,7 @@ export function Layout() {
   const { status, retry } = useAuth()
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-neutral-200">
+      <header className="border-b border-neutral-200 print:hidden">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
           <Link to="/" className="flex items-center gap-2 font-bold whitespace-nowrap sm:text-lg">
             <span className="grid size-9 place-items-center rounded-lg bg-brand text-white">

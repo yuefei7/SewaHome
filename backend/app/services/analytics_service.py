@@ -22,7 +22,6 @@ from app.schemas.admin import AnalyticsOut, DayCount, ServiceCount
 from app.services import booking_service, commission_service
 from app.utils.nepal_time import NEPAL, nepal_date, nepal_datetime
 
-DAYS = 30
 TOP_SERVICES = 5
 
 
@@ -30,7 +29,7 @@ def _count(db: Session, *where) -> int:
     return db.scalar(select(func.count()).where(*where))
 
 
-def _requests_by_day(db: Session, first: date) -> list[DayCount]:
+def _requests_by_day(db: Session, first: date, length: int) -> list[DayCount]:
     day = cast(func.timezone(NEPAL.utcoffset(None), Booking.created_at), Date)
     rows = db.execute(
         select(day, func.count())
@@ -38,7 +37,7 @@ def _requests_by_day(db: Session, first: date) -> list[DayCount]:
         .group_by(day)
     )
     counts = dict(rows.tuples().all())
-    days = [first + timedelta(days=n) for n in range(DAYS)]
+    days = [first + timedelta(days=n) for n in range(length)]
     return [DayCount(day=day, bookings=counts.get(day, 0)) for day in days]
 
 
@@ -55,9 +54,9 @@ def _top_services(db: Session, first: date) -> list[ServiceCount]:
     return [ServiceCount(service=name, bookings=n) for name, n in rows]
 
 
-def summary(db: Session) -> AnalyticsOut:
+def summary(db: Session, days: int) -> AnalyticsOut:
     booking_service.cancel_overdue(db)
-    first = nepal_date(datetime.now(UTC)) - timedelta(days=DAYS - 1)
+    first = nepal_date(datetime.now(UTC)) - timedelta(days=days - 1)
     by_status = dict(
         db.execute(select(Booking.status, func.count()).group_by(Booking.status)).tuples().all()
     )
@@ -67,10 +66,13 @@ def summary(db: Session) -> AnalyticsOut:
             Review.is_hidden.is_(False)
         )
     ).one()
+    joined = User.created_at >= nepal_datetime(first, time())
     id_status = ProviderProfile.verification_status
     return AnalyticsOut(
         customers=_count(db, User.role == Role.CUSTOMER),
         workers=_count(db, User.role == Role.PROVIDER),
+        new_customers=_count(db, joined, User.role == Role.CUSTOMER),
+        new_workers=_count(db, joined, User.role == Role.PROVIDER),
         verified_workers=_count(db, id_status == VerificationStatus.APPROVED),
         suspended_users=_count(db, User.is_active.is_(False)),
         ids_waiting=_count(db, id_status == VerificationStatus.PENDING),
@@ -81,6 +83,6 @@ def summary(db: Session) -> AnalyticsOut:
         commission_owed_paisa=owed,
         rating_avg=rating_avg,
         rating_count=rating_count,
-        days=_requests_by_day(db, first),
+        days=_requests_by_day(db, first, days),
         services=_top_services(db, first),
     )

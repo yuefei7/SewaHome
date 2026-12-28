@@ -4,18 +4,22 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { AuthProvider } from './auth/AuthContext'
 import { GuestOnly, RequireRole } from './auth/routes'
+import { AdminLayout } from './components/AdminLayout'
 import { Layout } from './components/Layout'
 import './index.css'
 import { LiveProvider } from './live/LiveContext'
 import { ActivityPage } from './pages/admin/ActivityPage'
 import { AllBookingsPage } from './pages/admin/AllBookingsPage'
 import { CategoriesPage } from './pages/admin/CategoriesPage'
-import { CommissionPage } from './pages/admin/CommissionPage'
 import { ComplaintsPage } from './pages/admin/ComplaintsPage'
+import { MonthlyReportPage } from './pages/admin/MonthlyReportPage'
 import { OverviewPage } from './pages/admin/OverviewPage'
 import { PaymentsPage } from './pages/admin/PaymentsPage'
+import { PeoplePage } from './pages/admin/PeoplePage'
+import { PersonPage } from './pages/admin/PersonPage'
+import { ProfilePage } from './pages/admin/ProfilePage'
+import { RevenuePage } from './pages/admin/RevenuePage'
 import { ReviewsPage } from './pages/admin/ReviewsPage'
-import { UsersPage } from './pages/admin/UsersPage'
 import { VerificationsPage } from './pages/admin/VerificationsPage'
 import { BookingPage } from './pages/bookings/BookingPage'
 import { BookingsPage } from './pages/bookings/BookingsPage'
@@ -24,6 +28,7 @@ import { ConversationsPage } from './pages/chat/ConversationsPage'
 import { BookPage } from './pages/customer/BookPage'
 import { CustomerDashboard } from './pages/customer/CustomerDashboard'
 import { EsewaReturnPage } from './pages/customer/EsewaReturnPage'
+import { ServicesPage } from './pages/customer/ServicesPage'
 import { TestPaymentPage } from './pages/customer/TestPaymentPage'
 import { NotificationsPage } from './pages/notifications/NotificationsPage'
 import { MyAvailabilityPage } from './pages/provider/MyAvailabilityPage'
@@ -41,6 +46,7 @@ import { WorkersPage } from './pages/public/WorkersPage'
 
 const CUSTOMER_SECTIONS = [
   { to: '/customer', label: 'Profile' },
+  { to: '/customer/services', label: 'Services' },
   { to: '/customer/bookings', label: 'Bookings' },
   { to: '/customer/messages', label: 'Messages' },
 ]
@@ -52,19 +58,6 @@ const PROVIDER_SECTIONS = [
   { to: '/provider/availability', label: 'Working hours' },
   { to: '/provider/services', label: 'Services and prices' },
   { to: '/provider/verification', label: 'ID check' },
-]
-
-const ADMIN_SECTIONS = [
-  { to: '/admin', label: 'Overview' },
-  { to: '/admin/users', label: 'Users' },
-  { to: '/admin/verifications', label: 'ID checks' },
-  { to: '/admin/complaints', label: 'Complaints' },
-  { to: '/admin/bookings', label: 'Bookings' },
-  { to: '/admin/payments', label: 'Payments' },
-  { to: '/admin/commission', label: 'Commission' },
-  { to: '/admin/reviews', label: 'Reviews' },
-  { to: '/admin/services', label: 'Services' },
-  { to: '/admin/activity', label: 'Activity' },
 ]
 
 createRoot(document.getElementById('root')!).render(
@@ -88,6 +81,7 @@ createRoot(document.getElementById('root')!).render(
               </Route>
               <Route element={<RequireRole role="customer" sections={CUSTOMER_SECTIONS} />}>
                 <Route path="customer" element={<CustomerDashboard />} />
+                <Route path="customer/services" element={<ServicesPage />} />
                 <Route path="customer/bookings" element={<BookingsPage />} />
                 <Route
                   path="customer/bookings/:id/pay/:paymentId"
@@ -113,17 +107,30 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="provider/services" element={<MyServicesPage />} />
                 <Route path="provider/verification" element={<MyVerificationPage />} />
               </Route>
-              <Route element={<RequireRole role="admin" sections={ADMIN_SECTIONS} />}>
-                <Route path="admin" element={<OverviewPage />} />
-                <Route path="admin/users" element={<UsersPage />} />
-                <Route path="admin/complaints" element={<ComplaintsPage />} />
-                <Route path="admin/bookings" element={<AllBookingsPage />} />
-                <Route path="admin/activity" element={<ActivityPage />} />
-                <Route path="admin/verifications" element={<VerificationsPage />} />
-                <Route path="admin/services" element={<CategoriesPage />} />
-                <Route path="admin/payments" element={<PaymentsPage />} />
-                <Route path="admin/commission" element={<CommissionPage />} />
-                <Route path="admin/reviews" element={<ReviewsPage />} />
+              <Route element={<RequireRole role="admin" />}>
+                <Route element={<AdminLayout />}>
+                  <Route path="admin" element={<OverviewPage />} />
+                  <Route path="admin/bookings" element={<AllBookingsPage />} />
+                  {/* The keys keep the two lists apart, so neither shows the other's people. */}
+                  <Route
+                    path="admin/customers"
+                    element={<PeoplePage key="customer" role="customer" />}
+                  />
+                  <Route
+                    path="admin/workers"
+                    element={<PeoplePage key="provider" role="provider" />}
+                  />
+                  <Route path="admin/people/:id" element={<PersonPage />} />
+                  <Route path="admin/verifications" element={<VerificationsPage />} />
+                  <Route path="admin/services" element={<CategoriesPage />} />
+                  <Route path="admin/reviews" element={<ReviewsPage />} />
+                  <Route path="admin/complaints" element={<ComplaintsPage />} />
+                  <Route path="admin/revenue" element={<RevenuePage />} />
+                  <Route path="admin/payments" element={<PaymentsPage />} />
+                  <Route path="admin/reports" element={<MonthlyReportPage />} />
+                  <Route path="admin/profile" element={<ProfilePage />} />
+                  <Route path="admin/activity" element={<ActivityPage />} />
+                </Route>
               </Route>
               <Route path="*" element={<NotFoundPage />} />
             </Route>

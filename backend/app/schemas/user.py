@@ -57,8 +57,3 @@ class TokenOut(BaseModel):
 
 class TicketOut(BaseModel):
     ticket: str = Field(description="Works once, within 30 seconds")
-
-
-class UserPage(BaseModel):
-    items: list[UserOut]
-    total: int

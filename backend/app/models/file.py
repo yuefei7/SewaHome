@@ -1,3 +1,5 @@
+import uuid
+
 from sqlalchemy import LargeBinary, String
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -17,3 +19,8 @@ class StoredFile(Base):
     content_type: Mapped[str] = mapped_column(String(50))
     # Loaded only when it is read, so listing rows never pulls whole files.
     data: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+
+
+def photo_url(file_id: uuid.UUID | None) -> str | None:
+    """Where browsers find a picture that everyone may see."""
+    return f"/api/v1/photos/{file_id}" if file_id else None

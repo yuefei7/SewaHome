@@ -80,6 +80,6 @@ def test_activity_log(client, finished, act, admin_headers, customer_headers):
         ("review.hide", "Asha Tamang"),
         ("verification.approved", "Bikash Rai"),
     ]
-    assert page["items"][0]["admin_email"] == "admin@example.com"
+    assert page["items"][0]["admin_name"] == "admin@example.com"
     assert page["items"][2]["details"]["name"] == "Painting"
     assert client.get("/admin/logs", headers=customer_headers).status_code == 403

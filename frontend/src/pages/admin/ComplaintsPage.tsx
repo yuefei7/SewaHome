@@ -20,9 +20,9 @@ import { STATUS_LABELS } from '../bookings/StatusBadge'
 const PAGE_SIZE = 20
 
 const FILTERS: { status: ComplaintStatus; label: string; empty: string }[] = [
-  { status: 'open', label: 'Waiting', empty: 'No complaints are waiting for an answer.' },
-  { status: 'resolved', label: 'Resolved', empty: 'No complaints have been resolved yet.' },
-  { status: 'dismissed', label: 'Dismissed', empty: 'No complaints have been dismissed.' },
+  { status: 'open', label: 'Waiting', empty: 'No reports are waiting for an answer.' },
+  { status: 'resolved', label: 'Resolved', empty: 'No reports have been resolved yet.' },
+  { status: 'dismissed', label: 'Dismissed', empty: 'No reports have been dismissed.' },
 ]
 
 export function ComplaintsPage() {
@@ -36,7 +36,7 @@ export function ComplaintsPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight">Complaints</h1>
+      <h1 className="text-3xl font-bold tracking-tight">Reported problems</h1>
       <p className="mt-2 text-neutral-600">
         Problems that customers and workers reported from a booking. Only the person who reported it
         reads your answer.
@@ -97,7 +97,7 @@ function Person({ label, user }: { label: string; user: User }) {
       <dt className="text-sm text-neutral-600">{label}</dt>
       <dd className="break-words">
         <Link
-          to={`/admin/users?q=${encodeURIComponent(user.email)}`}
+          to={`/admin/people/${user.id}`}
           className="font-semibold text-brand underline underline-offset-2"
         >
           {user.full_name}

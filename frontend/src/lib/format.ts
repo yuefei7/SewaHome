@@ -23,6 +23,20 @@ export const formatExperience = (years: number) =>
       ? '1 year of experience'
       : `${years} years of experience`
 
+// These are dates in Nepal already, so they must not be moved to another time zone.
+const plainDate = (options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options })
+const shortDay = plainDate({ day: 'numeric', month: 'short' })
+const shortMonth = plainDate({ month: 'short', year: 'numeric' })
+const longMonth = plainDate({ month: 'long', year: 'numeric' })
+
+/** 2026-12-24 becomes 24 Dec. */
+export const formatShortDay = (date: string) => shortDay.format(new Date(date))
+/** 2026-12-01 becomes Dec 2026. */
+export const formatShortMonth = (date: string) => shortMonth.format(new Date(date))
+/** 2026-12-01 becomes December 2026. */
+export const formatMonth = (date: string) => longMonth.format(new Date(date))
+
 const inNepal = (options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kathmandu', ...options })
 
